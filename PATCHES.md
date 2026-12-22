@@ -41,10 +41,14 @@ Makefile's own flags (`-std=c99 -D_POSIX_C_SOURCE=200112L
 
 - Linux links ncurses statically in Alpine (`-static -lncursesw`), so the
   binary needs nothing installed; it reads the system's terminfo. macOS
-  links the system curses. Windows links PDCurses statically in MSYS2's
-  MinGW, as upstream's `make-windows` does; MSYS2 names the header
-  `pdcurses.h`, so the build writes a one-line `curses.h` pointing at it
-  into `build/`.
+  links the system curses; both Mac architectures are built on the
+  Intel runner with `-arch` (since v1.16.2-av.2, which added the
+  Apple-silicon archive). Windows x64 and ARM64 (since v1.16.2-av.2)
+  link PDCurses statically, built with MSYS2's clang, as upstream's
+  `make-windows` does: PDCurses 3.9's console port (wincon), pinned and
+  built by `asciiverse/win-pdcurses.sh`. The first attempt used MSYS2's
+  pdcurses package, which is the wingui port: a window of its own, not
+  the console, and it failed to link without GDI.
 - The binary goes in `build/<platform>/` with a copy of `data/` beside it.
 
 ## Packaging
@@ -53,8 +57,9 @@ Makefile's own flags (`-std=c99 -D_POSIX_C_SOURCE=200112L
 - `.github/workflows/asciiverse-release.yml` (new): av archives for Linux
   (static, x86-64 and ARM64), macOS (Intel and Apple silicon) and Windows
   (x86-64 and ARM64), each the binary with its `data/` folder, plus
-  SHA256SUMS, on a `*-av.*` tag. The Windows jobs are written but have
-  not run yet.
+  SHA256SUMS, on a `*-av.*` tag.
+- `asciiverse/win-pdcurses.sh` (new): PDCurses 3.9 (public domain) for
+  the Windows build.
 - `asciiverse/README.md` (new): the README in each archive.
 - `asciiverse/record-preview.sh`, `asciiverse/drive.py` (new): the
   catalog preview.

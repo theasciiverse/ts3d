@@ -13,7 +13,7 @@ PATCHES.md and keep each one offerable upstream (UPSTREAM.md).
   game finds its data there when `TS3D_ROOT` is unset.
 - Release: tag `v<upstream version>-av.<n>` (first `v1.16.2-av.1`) and
   push it; `.github/workflows/asciiverse-release.yml` builds Linux, macOS
-  and Windows (the Windows jobs have not run yet).
+  and Windows (MSYS2 clang with PDCurses' console port, asciiverse/win-pdcurses.sh).
 - `state.json` (levels won) and `log` live in `$XDG_STATE_HOME/ts3d`.
   Tests and scripted runs always set a scratch `XDG_STATE_HOME` and
   `HOME` in the same command, unset `TS3D_ROOT`, and run under

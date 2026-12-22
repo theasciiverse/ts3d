@@ -40,12 +40,13 @@ case $platform in
     libs="-lcurses -lm"
     exe=$out/ts3d ;;
   windows)
-    # MSYS2 installs PDCurses' header as pdcurses.h; the game includes
-    # <curses.h>, so a one-line header points it there.
-    mkdir -p build/win-include
-    printf '#include <pdcurses.h>\n' > build/win-include/curses.h
-    cflags="$cflags -Ibuild/win-include"
-    libs="-static -lpdcurses -lm"
+    # PDCurses' wincon port, which draws in the console, pinned and built
+    # here (asciiverse/win-pdcurses.sh): MSYS2's pdcurses package is the
+    # wingui port, a window of its own, and it needs GDI besides
+    sh asciiverse/win-pdcurses.sh
+    pdc=$(cygpath -m "$PWD/build/pdcurses")
+    cflags="$cflags -DPDC_WIDE -DPDC_FORCE_UTF8 -I$pdc"
+    libs="-static $pdc/pdcurses.a -lm"
     exe=$out/ts3d.exe ;;
 esac
 

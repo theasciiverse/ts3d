@@ -7,9 +7,10 @@
 #
 # Tags look like v1.16.2-av.1: upstream's version, then our packaging
 # release. Linux builds are fully static (Alpine, ncurses linked in);
-# macOS builds run natively on a runner of each architecture against the
-# system's curses; Windows builds use MSYS2's MinGW with static PDCurses,
-# as upstream's make-windows does (not yet tried on a Windows runner). A
+# macOS builds both architectures on the Intel runner (-arch) against the
+# system's curses; Windows builds (x64 and ARM64) use MSYS2's clang with
+# PDCurses' console port, pinned and built by asciiverse/win-pdcurses.sh
+# and linked statically, as upstream's make-windows does. A
 # target that fails to build is left out of the release rather than
 # holding back the others.
 
@@ -65,9 +66,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: aarch64-apple-darwin, runner: macos-15 }
-          - { target: x86_64-apple-darwin, runner: macos-15-intel }
-    runs-on: ${{ matrix.runner }}
+          - { target: aarch64-apple-darwin, arch: arm64 }
+          - { target: x86_64-apple-darwin, arch: x86_64 }
+    # Intel runner for both: the arm64 ones were often not available,
+    # and -arch builds either architecture there
+    runs-on: macos-15-intel
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
@@ -75,6 +78,8 @@ jobs:
         with:
           ref: ${{ env.TAG }}
       - name: Build
+        env:
+          CC: cc -arch ${{ matrix.arch }}
         run: |
           sh asciiverse/build.sh
           file build/macos/ts3d
@@ -95,24 +100,29 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { target: x86_64-pc-windows-msvc, runner: windows-2025, msystem: UCRT64, pkg: mingw-w64-ucrt-x86_64 }
-          - { target: aarch64-pc-windows-msvc, runner: windows-11-arm, msystem: CLANGARM64, pkg: mingw-w64-clang-aarch64 }
+          - { target: x86_64-pc-windows-gnu, runner: windows-2025, msystem: UCRT64, pkg: mingw-w64-ucrt-x86_64 }
+          - { target: aarch64-pc-windows-gnu, runner: windows-11-arm, msystem: CLANGARM64, pkg: mingw-w64-clang-aarch64 }
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
         shell: msys2 {0}
     steps:
+      - run: git config --global core.autocrlf false
+        shell: pwsh
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG }}
       - uses: msys2/setup-msys2@v2
         with:
           msystem: ${{ matrix.msystem }}
-          install: zip ${{ matrix.pkg }}-cc ${{ matrix.pkg }}-pdcurses
+          update: false
+          install: git make zip ${{ matrix.pkg }}-clang
       - name: Build
+        env:
+          CC: clang
         run: |
           sh asciiverse/build.sh
-          file build/windows/ts3d.exe
+          objdump -p build/windows/ts3d.exe | sed -n 's/^[[:space:]]*DLL Name: /  /p'
       - name: Package
         run: |
           mkdir -p stage dist
